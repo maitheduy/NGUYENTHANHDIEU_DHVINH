@@ -1,0 +1,471 @@
+<!doctype html>
+<html lang="vi">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nguyễn Thanh Diệu · Bản đồ công trình 3D</title>
+<style>
+:root{color-scheme:dark;--bg:#0d161b;--card:#152329;--line:#33484e;--ink:#f0f5ee;--muted:#b3c7c4;--mint:#83e2c1;--gold:#ffc983}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,sans-serif}main{max-width:1440px;margin:auto;padding:clamp(16px,4vw,55px)}header{border-top:3px solid var(--mint);padding-top:16px}h1{font:clamp(40px,7vw,85px)/1.05 Georgia,serif;letter-spacing:-.055em;margin:8px 0}h2{margin:0 0 8px;font-size:1.2rem}p{margin:8px 0;color:var(--muted)}a{color:var(--mint)}a:hover{text-decoration-thickness:2px}button,input,select{font:inherit;color:inherit;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:8px 11px}button,summary{cursor:pointer}button:hover{border-color:var(--mint)}:focus-visible{outline:2px solid var(--mint);outline-offset:3px}.toolbar,.legend,.ids{display:flex;gap:8px 16px;align-items:center;flex-wrap:wrap}.toolbar{margin:22px 0 12px}.ids,.legend{color:var(--muted);font-size:.9rem}.grid{display:grid;grid-template-columns:minmax(0,2fr) minmax(250px,1fr);gap:14px}.card{border:1px solid var(--line);border-radius:12px;background:var(--card);overflow:hidden}.panel,.legend,details{padding:14px}canvas{display:block;width:100%;height:clamp(330px,54vh,650px);background:radial-gradient(ellipse,#1d3e42,#101c24 75%);touch-action:none;cursor:grab}.legend{border-top:1px solid var(--line)}.panel{max-height:clamp(380px,61vh,720px);overflow:auto}.panel button{display:block;text-align:left;margin:8px 0}.actions{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:14px 0}form{display:grid;gap:8px;margin-top:12px}input{min-width:0;width:100%}summary{font-weight:650}.row{padding:10px 0;border-top:1px solid var(--line)}.row button{border:0;padding:0;background:none;text-align:left}.row p{font-size:.88rem;margin:3px 0}.list{margin-top:20px}.mint{color:var(--mint)}.gold{color:var(--gold)}#search{width:auto;flex:1 1 200px}#status{min-height:1.5em}button.primary{background:var(--mint);color:#10231b;font-weight:700}@media(max-width:760px){.grid,.actions{grid-template-columns:1fr}}
+</style>
+<main>
+<header>
+<div class="mint">BẢN ĐỒ CÔNG TRÌNH 3D</div><h1>Nguyễn Thanh Diệu</h1>
+<div class="ids"><span>Đại học Vinh</span><a href="https://openalex.org/authors/A5108546788" target="_blank" rel="noopener">OpenAlex A5108546788</a><span>MathSciNet Author ID 957409</span></div>
+</header>
+<div class="toolbar"><input id="search" type="search" placeholder="Tìm nhan đề, đồng tác giả hoặc DOI" aria-label="Tìm công trình"><select id="year" aria-label="Lọc theo năm"><option value="">Tất cả năm</option></select><button id="minus" aria-label="Thu nhỏ">−</button><button id="plus" aria-label="Phóng to">+</button><button id="reset">Đặt lại góc nhìn</button></div>
+<div class="grid"><section class="card"><canvas id="graph" aria-label="Bản đồ công trình và đồng tác giả. Dùng danh sách phía dưới để chọn công trình bằng bàn phím."></canvas><div class="legend"><span class="mint">● Nguyễn Thanh Diệu</span><span class="gold">● Công trình</span><span>● Đồng tác giả</span><span>Kéo để xoay · Cuộn để thu phóng</span></div></section><aside class="card panel" id="panel" aria-live="polite"></aside></div>
+<div class="actions"><details class="card" id="editor"><summary>Thêm DOI hoặc liên kết bài báo</summary>
+<form id="add"><label>DOI hoặc URL<input name="link" required placeholder="https://doi.org/10.…"></label><button type="button" id="lookup">Tra thông tin bài báo</button><label>Nhan đề<input name="title" required maxlength="500"></label><label>DOI nếu biết<input name="doi" placeholder="10.…"></label><label>Đồng tác giả, cách nhau bằng dấu chấm phẩy<input name="authors"></label><label>Năm xuất bản<input name="year" inputmode="numeric" pattern="[0-9]{4}"></label><button class="primary">Thêm vào bản đồ</button></form>
+<p>Kiểm tra bài có sự tham gia của Nguyễn Thanh Diệu trước khi lưu.</p></details>
+<details class="card" open><summary>Nhập và tải JSON</summary><p>Nhập mảng JSON gồm <code>title</code> và <code>doi</code>. Có thể dùng <code>url</code> khi chưa có DOI.</p>
+<button id="import">Nhập JSON</button> <button id="export">Tải JSON</button><input type="file" accept=".json,application/json" id="file" hidden><p id="status" role="status"></p></details></div>
+<section class="list"><h2 id="count"></h2><div id="list"></div></section>
+<details><summary>Nguồn dữ liệu</summary><p>Dữ liệu ban đầu lấy từ hồ sơ OpenAlex. Bài mốc được đối chiếu với trang nhà xuất bản AIMS. Một mục về nhận dạng sự kiện video (DOI 10.14801/jkiit.2016.14.3.81) được giữ ngoài bản đồ vì chưa xác minh người trùng tên. Các đường nối thể hiện quan hệ tác giả với bài báo.</p><p>Mục bổ sung lưu trong trình duyệt. Tải JSON để sao lưu hoặc chuyển sang thiết bị khác.</p></details>
+</main>
+<script>
+'use strict';
+const seed = [
+  {
+    "title": "Classification of Asymptotic Behavior in a Stochastic SIR Model",
+    "doi": "https://doi.org/10.1137/15m1043315",
+    "url": "https://doi.org/10.1137/15m1043315",
+    "year": 2016,
+    "venue": "SIAM Journal on Applied Dynamical Systems",
+    "authors": [
+      "Nguyen Thanh Dieu",
+      "Dang H. Nguyen",
+      "N. H. Du",
+      "George Yin"
+    ]
+  },
+  {
+    "title": "Asymptotic Properties of a Stochastic SIR Epidemic Model with Beddington–DeAngelis Incidence Rate",
+    "doi": "https://doi.org/10.1007/s10884-016-9532-8",
+    "url": "https://doi.org/10.1007/s10884-016-9532-8",
+    "year": 2017,
+    "venue": "Journal of Dynamics and Differential Equations",
+    "authors": [
+      "Nguyen Thanh Dieu"
+    ]
+  },
+  {
+    "title": "Extinction and permanence in a stochastic SIRS model in regime-switching with general incidence rate",
+    "doi": "https://doi.org/10.1016/j.nahs.2019.05.008",
+    "url": "https://doi.org/10.1016/j.nahs.2019.05.008",
+    "year": 2019,
+    "venue": "Nonlinear Analysis Hybrid Systems",
+    "authors": [
+      "T.D. Tuong",
+      "Dang H. Nguyen",
+      "Nguyen Thanh Dieu",
+      "Ky Tran"
+    ]
+  },
+  {
+    "title": "On stability in distribution of stochastic differential delay equations with Markovian switching",
+    "doi": "https://doi.org/10.1016/j.sysconle.2013.12.006",
+    "url": "https://doi.org/10.1016/j.sysconle.2013.12.006",
+    "year": 2014,
+    "venue": "Systems & Control Letters",
+    "authors": [
+      "Nguyen Huu Du",
+      "Dang H. Nguyen",
+      "Nguyen Thanh Dieu"
+    ]
+  },
+  {
+    "title": "Conditions for Permanence and Ergodicity of Certain SIR Epidemic Models",
+    "doi": "https://doi.org/10.1007/s10440-018-0196-8",
+    "url": "https://doi.org/10.1007/s10440-018-0196-8",
+    "year": 2018,
+    "venue": "Acta Applicandae Mathematicae",
+    "authors": [
+      "Nguyen Huu Du",
+      "Nguyen Thanh Dieu",
+      "Nguyen Ngoc Nhu"
+    ]
+  },
+  {
+    "title": "Asymptotic behaviors of stochastic epidemic models with jump-diffusion",
+    "doi": "https://doi.org/10.1016/j.apm.2020.05.003",
+    "url": "https://doi.org/10.1016/j.apm.2020.05.003",
+    "year": 2020,
+    "venue": "Applied Mathematical Modelling",
+    "authors": [
+      "Nguyen Thanh Dieu",
+      "Fugo Takasu",
+      "Nguyen Huu Du"
+    ]
+  },
+  {
+    "title": "Protection Zones for Survival of Species in Random Environment",
+    "doi": "https://doi.org/10.1137/15m1032004",
+    "url": "https://doi.org/10.1137/15m1032004",
+    "year": 2016,
+    "venue": "SIAM Journal on Applied Mathematics",
+    "authors": [
+      "Nguyen Thanh Dieu",
+      "N. H. Du",
+      "H. D. Nguyen",
+      "George Yin"
+    ]
+  },
+  {
+    "title": "The First Attempt on the Stochastic Calculus on Time Scale",
+    "doi": "https://doi.org/10.1080/07362994.2011.610169",
+    "url": "https://doi.org/10.1080/07362994.2011.610169",
+    "year": 2011,
+    "venue": "Stochastic Analysis and Applications",
+    "authors": [
+      "Nguyen Huu Du",
+      "Nguyen Thanh Dieu"
+    ]
+  },
+  {
+    "title": "Threshold of a stochastic SIQS epidemic model with isolation",
+    "doi": "https://doi.org/10.3934/dcdsb.2021262",
+    "url": "https://doi.org/10.3934/dcdsb.2021262",
+    "year": 2021,
+    "venue": "Discrete and Continuous Dynamical Systems - B",
+    "authors": [
+      "Nguyen Thanh Dieu",
+      "Vu Hai Sam",
+      "Nguyen Huu Du"
+    ]
+  },
+  {
+    "title": "Long-Time Behavior of a Stochastic SIQR Model with Markov Switching",
+    "doi": "https://doi.org/10.1007/s40306-020-00376-0",
+    "url": "https://doi.org/10.1007/s40306-020-00376-0",
+    "year": 2020,
+    "venue": "Acta Mathematica Vietnamica",
+    "authors": [
+      "Nguyen Huu Du",
+      "Nguyen Thanh Dieu",
+      "Ky Tran",
+      "Vu Hai Sam"
+    ]
+  },
+  {
+    "title": "Stochastic dynamic equations on time scales",
+    "doi": "https://doi.org/10.1007/s40306-013-0022-3",
+    "url": "https://doi.org/10.1007/s40306-013-0022-3",
+    "year": 2013,
+    "venue": "Acta Mathematica Vietnamica",
+    "authors": [
+      "Nguyen Huu Du",
+      "Nguyen Thanh Dieu"
+    ]
+  },
+  {
+    "title": "Some Results on Almost Sure Stability of Non-Autonomous Stochastic Differential Equations with Markovian Switching",
+    "doi": "https://doi.org/10.1007/s10013-015-0181-8",
+    "url": "https://doi.org/10.1007/s10013-015-0181-8",
+    "year": 2016,
+    "venue": "Vietnam Journal of Mathematics",
+    "authors": [
+      "Nguyen Thanh Dieu"
+    ]
+  },
+  {
+    "title": "Stability of stochastic dynamic equations with time-varying delay on time scales",
+    "doi": "https://doi.org/10.1080/07362994.2020.1747493",
+    "url": "https://doi.org/10.1080/07362994.2020.1747493",
+    "year": 2020,
+    "venue": "Stochastic Analysis and Applications",
+    "authors": [
+      "Nguyen Huu Du",
+      "Le Anh Tuan",
+      "Nguyen Thanh Dieu"
+    ]
+  },
+  {
+    "title": "On the Stability of Stochastic Dynamic Equations on Time Scales",
+    "doi": "https://doi.org/10.1007/s40306-017-0220-5",
+    "url": "https://doi.org/10.1007/s40306-017-0220-5",
+    "year": 2017,
+    "venue": "Acta Mathematica Vietnamica",
+    "authors": [
+      "Le Anh Tuan",
+      "Nguyen Thanh Dieu",
+      "Nguyen Huu Du"
+    ]
+  },
+  {
+    "title": "Dynamic behavior of a stochastic predator-prey system under regime switching",
+    "doi": "https://doi.org/10.3934/dcdsb.2017176",
+    "url": "https://www.aimsciences.org/article/doi/10.3934/dcdsb.2017176",
+    "year": 2017,
+    "venue": "Discrete and Continuous Dynamical Systems - B",
+    "authors": [
+      "Nguyen Huu Du",
+      "Nguyen Thanh Dieu",
+      "Tran Dinh Tuong"
+    ]
+  },
+  {
+    "title": "Long-time behavior of an SIR model with perturbed disease transmission coefficient",
+    "doi": "https://doi.org/10.3934/dcdsb.2016105",
+    "url": "https://doi.org/10.3934/dcdsb.2016105",
+    "year": 2016,
+    "venue": "Discrete and Continuous Dynamical Systems - B",
+    "authors": [
+      "Nguyen Huu Du",
+      "Nguyen Thanh Dieu"
+    ]
+  },
+  {
+    "title": "Dynamics of a stochastic epidemic model with Markov switching and general incidence rate",
+    "doi": "https://doi.org/10.56824/vujs.2018tn28",
+    "url": "https://doi.org/10.56824/vujs.2018tn28",
+    "year": 2018,
+    "venue": "Vinh University Journal of Science",
+    "authors": [
+      "Nguyen Thanh Dieu",
+      "NGUYEN Duc Toan",
+      "VUONG Thi Hai Ha"
+    ]
+  },
+  {
+    "title": "Continuous dependence of stationary distributions on parameters for stochastic predator–prey models",
+    "doi": "https://doi.org/10.1017/jpr.2023.98",
+    "url": "https://doi.org/10.1017/jpr.2023.98",
+    "year": 2024,
+    "venue": "Journal of Applied Probability",
+    "authors": [
+      "Nguyen Duc Toan",
+      "Nguyen Thanh Dieu",
+      "Nguyen Huu Du",
+      "Le Ba Dung"
+    ]
+  },
+  {
+    "title": "Dynamics of a Stochastic Epidemic Model with Vaccination and General Incidence Rate",
+    "doi": "https://doi.org/10.1007/s10013-024-00698-8",
+    "url": "https://doi.org/10.1007/s10013-024-00698-8",
+    "year": 2024,
+    "venue": "Vietnam Journal of Mathematics",
+    "authors": [
+      "Nguyen Duc Toan",
+      "Nguyen Thanh Dieu",
+      "Nguyen Huu Du",
+      "Le Ba Dung"
+    ]
+  },
+  {
+    "title": "XU HƯỚNG PHÁT TRIỂN CHƯƠNG TRÌNH ĐÀO TẠO GIÁO VIÊN Ở CÁC NƯỚC TRÊN THẾ GIỚI VÀ BÀI HỌC CHO PHÁT TRIỂN CHƯƠNG TRÌNH Ở TRƯỜNG ĐẠI HỌC VINH",
+    "doi": "https://doi.org/10.18173/2354-1075.2025-0008",
+    "url": "https://doi.org/10.18173/2354-1075.2025-0008",
+    "year": 2025,
+    "venue": "Journal of Science Educational Science",
+    "authors": [
+      "Hoàng Phan Hải Yến",
+      "Nguyen Thanh Dieu",
+      "Nguyễn Thị Trang Thanh",
+      "DINH Thi Nga",
+      "Nguyễn Viết Bình",
+      "Nguyen Hong An"
+    ]
+  },
+  {
+    "title": "A New Approach to Approximate Solutions of Stochastic Differential Equations",
+    "doi": "https://doi.org/10.1007/s40840-025-01898-2",
+    "url": "https://doi.org/10.1007/s40840-025-01898-2",
+    "year": 2025,
+    "venue": "Bulletin of the Malaysian Mathematical Sciences Society",
+    "authors": [
+      "Do Duc Thuan",
+      "Nguyen Thanh Dieu",
+      "Nguyen Huu Du"
+    ]
+  }
+];
+const $=id=>document.getElementById(id);
+const canvas=$('graph'), ctx=canvas.getContext('2d');
+const anchor='10.3934/dcdsb.2017176', storageKey='dieu-research-map-v1';
+function doi(value){
+  const clean=String(value??'').trim();
+  let path=clean.replace(/^doi:\s*/i,'');
+  try {path=decodeURIComponent(new URL(clean).pathname).replace(/^\//,'').replace(/^article\/(?:doi\/)?/i,'').replace(/^doi\/(?:abs\/|full\/|pdf\/|epdf\/)?/i,'');} catch {}
+  return /^10\.\d{4,9}\/[^\s]+$/i.test(path)?path.toLowerCase():'';
+}
+function url(value){
+  try {const u=new URL(String(value).trim());return ['https:','http:'].includes(u.protocol)&&!u.username&&!u.password?u.href:'';}catch{return '';}
+}
+function doiUrl(value){return 'https://doi.org/'+value.split('/').map(encodeURIComponent).join('/');}
+const nameKey=name=>name.normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase().replace(/[^a-z0-9]+/g,'');
+const subjectNames=new Set(['nguyenthanhdieu','dieunguyenthanh','ntdieu','dieunt']);
+function record(row){
+  if(!row||typeof row.title!=='string'||!row.title.trim())return null;
+  const candidate=row.doi??row.DOI??'';
+  const id=doi(candidate)||doi(row.url);
+  const link=url(row.url)||(id?doiUrl(id):'');
+  if(!link||candidate&&!doi(candidate))return null;
+  return {title:row.title.trim().slice(0,500),doi:id?doiUrl(id):null,url:link,
+    year:/^\d{4}$/.test(String(row.year))?Number(row.year):null,
+    authors:Array.isArray(row.authors)?[...new Set(row.authors.filter(a=>typeof a==='string').map(a=>a.trim().slice(0,150)).filter(Boolean))].slice(0,100):[],
+    venue:typeof row.venue==='string'?row.venue.slice(0,200):''};
+}
+let added=[];
+try {const saved=JSON.parse(localStorage.getItem(storageKey)||'[]');if(Array.isArray(saved))added=saved.map(record).filter(Boolean);}catch{}
+const papers=()=>[...seed,...added];
+function addRows(rows){
+  let addedCount=0,duplicates=0,invalid=0;
+  const known=papers();
+  for(const row of rows){
+    const paper=record(row);
+    if(!paper){invalid++;continue;}
+    if(known.some(p=>p.url===paper.url||paper.doi&&p.doi===paper.doi)){duplicates++;continue;}
+    known.push(paper);added.push(paper);addedCount++;
+  }
+  let saved=true;
+  if(addedCount){try{localStorage.setItem(storageKey,JSON.stringify(added));}catch{saved=false;}render();}
+  return {addedCount,duplicates,invalid,saved};
+}
+function status(message){$('status').textContent=message;}
+function element(tag,text){const el=document.createElement(tag);el.textContent=text;return el;}
+function link(text,href){const el=element('a',text);el.href=href;el.target='_blank';el.rel='noopener';return el;}
+function button(text,action){const el=element('button',text);el.type='button';el.onclick=action;return el;}
+const authorKeys=new Map([['nhdu','nguyenhuudu'],['tdtuong','trandinhtuong']]);
+const coauthorKey=name=>authorKeys.get(nameKey(name))||nameKey(name);
+const root={kind:'root',label:'Nguyễn Thanh Diệu',xyz:[0,0,0]};
+let nodes=[],edges=[],points=[],selected=root,yaw=.18,pitch=-.12,zoom=1,drag;
+function select(node){
+  selected=node;
+  const panel=$('panel');
+  panel.replaceChildren(element('h2',node.label));
+  if(node.kind==='paper'){
+    const p=node.paper;
+    panel.append(element('p',[p.year,p.venue].filter(Boolean).join(' · ')),element('p',p.authors.join(' · ')||'Chưa có dữ liệu đồng tác giả.'),link(p.doi||'Mở bài báo ↗',p.doi||p.url));
+  }else if(node.kind==='author'){
+    panel.append(element('p',node.works.length+' công trình trong bộ lọc'));
+    for(const paper of node.works)panel.append(button(paper.label,()=>select(paper)));
+  }else{
+    const milestone=nodes.find(n=>n.kind==='paper'&&doi(n.paper.doi)===anchor);
+    panel.append(element('p','Chọn một bài báo hoặc đồng tác giả trên bản đồ để xem chi tiết.'));
+    if(milestone)panel.append(element('p','Bài đối chiếu danh tính'),button(milestone.label,()=>select(milestone)));
+  }
+  draw();
+}
+function render(){
+  const all=papers();
+  const value=$('year').value;
+  const years=[...new Set(all.map(p=>p.year).filter(Boolean))].sort((a,b)=>b-a);
+  $('year').replaceChildren(new Option('Tất cả năm',''),...years.map(y=>new Option(y,y)));
+  $('year').value=years.includes(Number(value))?value:'';
+  const query=nameKey($('search').value);
+  const filtered=all.filter(p=>(!value||p.year===Number(value))&&(!query||nameKey([p.title,p.doi,p.url,...p.authors].join(' ')).includes(query)))
+    .sort((a,b)=>(b.year||0)-(a.year||0)||a.title.localeCompare(b.title));
+  const authors=new Map();
+  nodes=[root];edges=[];
+  const list=$('list');list.replaceChildren();
+  $('count').textContent=filtered.length+' / '+all.length+' công trình';
+  filtered.forEach((paper,i)=>{
+    const angle=i*2.399963;
+    const vertical=1-2*(i+.5)/filtered.length;
+    const ring=Math.sqrt(1-vertical*vertical);
+    const node={kind:'paper',label:paper.title,paper,xyz:[ring*Math.cos(angle)*155,vertical*142,ring*Math.sin(angle)*155]};
+    nodes.push(node);edges.push([root,node]);
+    for(const name of paper.authors){
+      const normalized=nameKey(name);
+      if(subjectNames.has(normalized))continue;
+      const key=coauthorKey(name);
+      if(!key)continue;
+      if(!authors.has(key))authors.set(key,{kind:'author',label:normalized==='nhdu'?'Nguyen Huu Du':normalized==='tdtuong'?'Tran Dinh Tuong':name,works:[]});
+      const author=authors.get(key);
+      if(author.works.includes(node))continue;
+      author.works.push(node);edges.push([node,author]);
+    }
+    const row=element('article','');row.className='row';
+    row.append(button(paper.title,()=>select(node)),element('p',[paper.year,paper.venue,paper.authors.join(' · ')].filter(Boolean).join(' · ')),link(paper.doi||'Mở bài báo ↗',paper.doi||paper.url));
+    list.append(row);
+  });
+  const coauthors=[...authors.values()];
+  coauthors.forEach((author,i)=>{
+    const angle=i*2.399963, y=1-2*(i+.5)/coauthors.length, ring=Math.sqrt(1-y*y);
+    author.xyz=[ring*Math.cos(angle)*235,y*213,ring*Math.sin(angle)*235];
+    nodes.push(author);
+  });
+  select(nodes.find(n=>n.paper&&n.paper===selected.paper)||root);
+}
+function draw(){
+  const w=canvas.clientWidth,h=canvas.clientHeight,dpr=devicePixelRatio||1;
+  if(!w||!h||!ctx)return;
+  if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);}
+  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
+  const sy=Math.sin(yaw),cy=Math.cos(yaw),sp=Math.sin(pitch),cp=Math.cos(pitch),scale=Math.min(w,h)/540*zoom;
+  points=nodes.map(node=>{
+    const [x,y,z]=node.xyz,depth=z*cy-x*sy,z2=y*sp+depth*cp,f=780/(780-z2);
+    return {node,x:w/2+(x*cy+z*sy)*scale*f,y:h/2+(y*cp-depth*sp)*scale*f,z:z2,r:(node.kind==='root'?12:node.kind==='paper'?6.5:4.5)*f};
+  }).sort((a,b)=>a.z-b.z);
+  const byNode=new Map(points.map(p=>[p.node,p]));
+  for(const [a,b] of edges){
+    const p=byNode.get(a),q=byNode.get(b);
+    ctx.strokeStyle=selected!==root&&(a===selected||b===selected)?'#ffe1a7':a===root?'#6bbb9d55':'#a0b9c944';
+    ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y);ctx.stroke();
+  }
+  for(const p of points){
+    const n=p.node;
+    ctx.fillStyle=n.kind==='root'?'#83e2c1':n.kind==='paper'?'#ffc983':'#c3d8ed';
+    ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fill();
+    if(n===selected){ctx.strokeStyle='#fff';ctx.beginPath();ctx.arc(p.x,p.y,p.r+4,0,Math.PI*2);ctx.stroke();}
+    if(n===root||n===selected||n.kind==='author'&&n.works.length>=5){
+      ctx.font='600 12px system-ui';ctx.textAlign='center';ctx.lineWidth=4;ctx.strokeStyle='#101c24';ctx.fillStyle='#edf4f4';
+      const label=n.label.length>42?n.label.slice(0,40)+'…':n.label;
+      ctx.strokeText(label,p.x,p.y-p.r-8);ctx.fillText(label,p.x,p.y-p.r-8);
+    }
+  }
+}
+function changeZoom(mult){zoom=Math.min(3.5,Math.max(.55,zoom*mult));draw();}
+canvas.onpointerdown=e=>{if(e.button!==0||!e.isPrimary)return;drag={id:e.pointerId,x:e.clientX,y:e.clientY,yaw,pitch,moved:false};canvas.setPointerCapture(e.pointerId);};
+canvas.onpointermove=e=>{if(drag?.id!==e.pointerId)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.moved ||= Math.hypot(dx,dy)>4;if(drag.moved){yaw=drag.yaw+dx*.01;pitch=drag.pitch+dy*.01;draw();}};
+canvas.onpointerup=e=>{if(drag?.id!==e.pointerId)return;if(!drag.moved){const box=canvas.getBoundingClientRect();const hit=[...points].reverse().find(p=>Math.hypot(e.clientX-box.left-p.x,e.clientY-box.top-p.y)<=p.r+4);if(hit)select(hit.node);}drag=null;};
+canvas.onpointercancel=()=>{drag=null;};
+canvas.addEventListener('wheel',e=>{e.preventDefault();changeZoom(Math.exp(-e.deltaY*.001));},{passive:false});
+$('plus').onclick=()=>changeZoom(1.25);$('minus').onclick=()=>changeZoom(.8);
+$('reset').onclick=()=>{yaw=.18;pitch=-.12;zoom=1;draw();};
+$('search').oninput=render;$('year').onchange=render;
+const form=$('add'),fields=form.elements;
+const editorNotice=element('p','');editorNotice.setAttribute('role','status');form.after(editorNotice);
+$('lookup').onclick=async()=>{
+  const entered=fields.link.value.trim(), value=doi(fields.doi.value)||doi(entered);
+  if(!value){editorNotice.textContent='Nhập DOI nếu biết, hoặc điền nhan đề và thông tin bài báo để lưu liên kết.';return;}
+  $('lookup').disabled=true;editorNotice.textContent='Đang tra Crossref…';
+  try{
+    const response=await fetch('https://api.crossref.org/works/'+encodeURIComponent(value),{signal:AbortSignal.timeout(10000)});
+    if(!response.ok)throw Error('Crossref');
+    const {message:m}=await response.json();
+    if(entered!==fields.link.value.trim())return;
+    const names=(m.author||[]).map(a=>[a.given,a.family].filter(Boolean).join(' '));
+    fields.title.value=m.title?.[0]||fields.title.value;
+    fields.doi.value=m.DOI||value;
+    fields.authors.value=names.filter(n=>!subjectNames.has(nameKey(n))).join('; ');
+    fields.year.value=m.published?.['date-parts']?.[0]?.[0]||'';
+    editorNotice.textContent=names.some(n=>subjectNames.has(nameKey(n)))?'Đã lấy thông tin từ Crossref. Kiểm tra rồi bấm Thêm vào bản đồ.':'Đã lấy thông tin từ Crossref. Hãy đối chiếu tên tác giả trước khi thêm.';
+  }catch{editorNotice.textContent='Chưa lấy được dữ liệu Crossref. Có thể nhập thông tin bằng tay.';}
+  finally{$('lookup').disabled=false;}
+};
+form.onsubmit=e=>{
+  e.preventDefault();
+  const linkValue=fields.link.value.trim(), id=fields.doi.value.trim()||doi(linkValue);
+  const result=addRows([{title:fields.title.value,doi:id,url:linkValue,year:fields.year.value,authors:fields.authors.value.split(';')}]);
+  if(result.addedCount){form.reset();editorNotice.textContent='Đã thêm bài báo.'+(result.saved?'':' Trình duyệt không lưu được. Hãy tải JSON.');}
+  else editorNotice.textContent=result.duplicates?'Bài báo đã có trong bản đồ.':'Kiểm tra nhan đề, DOI và đường dẫn HTTP hoặc HTTPS.';
+};
+$('import').onclick=()=> $('file').click();
+$('file').onchange=async e=>{
+  const file=e.target.files?.[0];if(!file)return;
+  try{
+    const rows=JSON.parse((await file.text()).replace(/^\uFEFF/,''));
+    if(!Array.isArray(rows))throw Error('Tệp JSON cần chứa một mảng bài báo.');
+    const r=addRows(rows);
+    status(`${r.addedCount} bài được thêm · ${r.duplicates} bài trùng · ${r.invalid} mục không hợp lệ.`+(r.saved?'':' Hãy tải JSON để sao lưu.'));
+  }catch(error){status('Không nhập được JSON. '+error.message);}
+  finally{e.target.value='';}
+};
+$('export').onclick=()=>{
+  const blob=new Blob([JSON.stringify(papers(),null,2)],{type:'application/json'});
+  const href=URL.createObjectURL(blob), a=document.createElement('a');a.href=href;a.download='nguyen-thanh-dieu.json';a.click();setTimeout(()=>URL.revokeObjectURL(href),1000);
+};
+new ResizeObserver(draw).observe(canvas);render();
+</script>
+</html>
